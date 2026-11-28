@@ -240,6 +240,15 @@ def test_to_fasta(capsys):
     assert lengths == {309}
 
 
+def test_merge_reports_lost_sequences(capsys, tmp_path):
+    maf = tmp_path / "m.maf"
+    maf.write_text("a\ns h.c 0 4 + 100 ACGT\ns m.c 0 4 + 100 ACGT\ns r.c 0 4 + 100 ACGT\n\n"
+                   "a\ns h.c 4 4 + 100 ACGT\ns m.c 4 4 + 100 ACGT\ns r.c 50 4 + 100 ACGT\n")
+    code, out, err = run(capsys, "merge", "-s", "0.6", maf)
+    assert code == 0 and len(blocks(out)) == 1
+    assert "1 merges (2 sequences could not be joined and were dropped)" in err
+
+
 def test_dedup(capsys, tmp_path):
     maf = tmp_path / "d.maf"
     maf.write_text("a\ns x.1 0 4 + 9 ACGT\ns y.1 0 4 + 9 TTTT\ns y.2 0 4 + 9 ACGA\n")

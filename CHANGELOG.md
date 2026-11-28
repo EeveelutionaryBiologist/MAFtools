@@ -42,6 +42,11 @@ Rewritten as a package with a test suite. No dependencies.
 - Output goes to standard output unless `-o` is given, messages to standard error.
 - BED names must match exactly, with or without the species prefix. Prefixes such as
   `NC_037638` for `NC_037638.1` no longer match.
+- `merge`: `--species-consensus` is the share of sequences that can be joined, not the overlap of
+  sequence names, and sequences that cannot be joined are reported. `--max-gaps` ignores the columns
+  between merged blocks, which used to count against the best-joined sequences.
+- Identities no longer count columns in which either sequence has `N`. The `N` filling the space
+  between merged blocks made merged blocks look more similar than they are.
 - Malformed MAF and BED input is rejected with file name and line number.
 - Windows without reference bases are skipped.
 - Scores and `i`/`e` lines are kept for unchanged blocks and removed from cut or merged ones.

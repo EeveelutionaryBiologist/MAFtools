@@ -99,7 +99,8 @@ def test_small_blocks_are_unchanged(oracle):
 
 @pytest.mark.parametrize("pair, identity", [
     (("AC-G", "ac-T"), 2 / 3), (("--", "--"), 0), (("A-", "-A"), 0), (("", ""), 0),
-    (("AC--", "ACGT"), 0.5),
+    (("AC--", "ACGT"), 0.5), (("ACGT", "ANNT"), 1), (("ACGT", "AnnC"), 0.5),
+    (("NNNN", "NNNN"), 0), (("AN-T", "A-GT"), 2 / 3), (("ACGTNNNNNNACGT", "TTTTNNNNNNTTTT"), 0.25),
 ])
 def test_identity(pair, identity):
     assert pairwise_identity(*pair) == pytest.approx(identity)

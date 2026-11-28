@@ -348,17 +348,15 @@ def _pair_rows(a: Block, b: Block, max_distance: int) -> list[tuple[Row, Row]]:
 def merge_pair(a: Block, b: Block, options: MergeOptions) -> Block | None:
     """Join two consecutive blocks, or return None if they must stay apart.
 
-    Rows that are not continued in the second block are dropped. Unaligned bases
+    Rows that cannot be joined are dropped, so ``species_consensus`` is the
+    minimum share of rows of both blocks that must be joined. Unaligned bases
     between the blocks become ``N``, padded with gaps to equal length.
     """
     if not _joinable(a.reference, b.reference, options.max_distance):
         return None
-    ids_a = {row.src for row in a.rows}
-    ids_b = {row.src for row in b.rows}
-    consensus = 2 * len(ids_a & ids_b) / (len(ids_a) + len(ids_b))
-    if consensus < options.species_consensus:
-        return None
     pairs = _pair_rows(a, b, options.max_distance)
+    if 2 * len(pairs) / (len(a.rows) + len(b.rows)) < options.species_consensus:
+        return None
     if len(pairs) < options.min_seqs:
         return None
     bridge = max(_distance(left, right) for left, right in pairs)
@@ -378,32 +376,53 @@ def merge_pair(a: Block, b: Block, options: MergeOptions) -> Block | None:
     return a.derived(rows)
 
 
-def _finish(block: Block, options: MergeOptions) -> Block | None:
-    """Drop gap-only columns and gappy rows before a block is written."""
-    block = block.without_gap_columns()
-    if not block.columns:
-        return None
+def _aligned_gap_fractions(block: Block, bridges: list[tuple[int, int]]) -> list[float]:
+    """Gap fraction of every row, outside of the columns between merged blocks.
+
+    The padding of those columns says nothing about the alignment of a row.
+    Columns in which all rows have a gap are not counted either.
+    """
+    edges = [0, *(edge for bridge in bridges for edge in bridge), block.columns]
+    aligned = list(zip(edges[::2], edges[1::2]))
+    texts = ["".join(row.text[a:b] for a, b in aligned) for row in block.rows]
+    empty = sum(set(column) == {GAP} for column in zip(*texts))
+    columns = len(texts[0]) - empty
+    if not columns:
+        return [1.0] * len(texts)
+    return [(text.count(GAP) - empty) / columns for text in texts]
+
+
+def _finish(block: Block, bridges: list[tuple[int, int]], options: MergeOptions) -> Block | None:
+    """Drop gappy rows and gap-only columns before a block is written.
+
+    ``bridges`` are the column ranges of unaligned bases between merged blocks.
+    """
+    fractions = _aligned_gap_fractions(block, bridges)
     rows = [
         row
-        for i, row in enumerate(block.rows)
-        if (i == 0 and options.keep_reference)
-        or (row.size and row.text.count(GAP) / block.columns <= options.max_gaps)
+        for i, (row, fraction) in enumerate(zip(block.rows, fractions))
+        if (i == 0 and options.keep_reference) or (row.size and fraction <= options.max_gaps)
     ]
     if len(rows) < options.min_seqs or not rows:
         return None
     if len(rows) < len(block.rows):
-        block = block.derived(rows).without_gap_columns()
-    return block
+        block = block.derived(rows)
+    block = block.without_gap_columns()
+    return block if block.columns else None
 
 
 def merge_blocks(
     blocks: Iterable[Block], options: MergeOptions, stats: Counter | None = None
 ) -> Iterator[Block]:
-    """Merge runs of consecutive blocks."""
+    """Merge runs of consecutive blocks.
+
+    ``stats["rows_lost"]`` counts the rows that could not be joined in merges.
+    """
     stats = Counter() if stats is None else stats
+    bridges: list[tuple[int, int]] = []
 
     def finish(block: Block) -> Iterator[Block]:
-        done = _finish(block, options)
+        done = _finish(block, bridges, options)
         if done is None:
             stats["dropped"] += 1
         else:
@@ -419,9 +438,12 @@ def merge_blocks(
         merged = merge_pair(current, block, options)
         if merged is None:
             yield from finish(current)
-            current = block
+            current, bridges = block, []
         else:
             stats["merges"] += 1
+            stats["rows_lost"] += len(current.rows) + len(block.rows) - 2 * len(merged.rows)
+            width = merged.columns - current.columns - block.columns
+            bridges.append((current.columns, current.columns + width))
             current = merged
     if current is not None:
         yield from finish(current)

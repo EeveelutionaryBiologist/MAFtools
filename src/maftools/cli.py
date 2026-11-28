@@ -287,8 +287,10 @@ def _merge(args: argparse.Namespace, reader: MafReader) -> None:
     stats: Counter = Counter()
     _write(args, merge_blocks(reader, options, stats), reader)
     _note(
-        f"{stats['read']} blocks read, {stats['merges']} merges, {stats['written']} written, "
-        f"{stats['dropped']} dropped with fewer than {args.min_seqs} sequences"
+        f"{stats['read']} blocks read, {stats['merges']} merges "
+        f"({stats['rows_lost']} sequences could not be joined and were dropped), "
+        f"{stats['written']} written, {stats['dropped']} dropped with fewer than "
+        f"{args.min_seqs} sequences"
     )
 
 
@@ -394,7 +396,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = command("merge", _merge, "Merge consecutive blocks.")
     sub.add_argument("-s", "--species-consensus", type=_fraction, metavar="F",
                      default=merge.species_consensus,
-                     help="minimum overlap of the two sets of sequence names")
+                     help="minimum share of the sequences of both blocks that can be joined")
     sub.add_argument("-d", "--max-distance", type=_at_least(0), default=merge.max_distance,
                      metavar="N", help="maximum number of unaligned bases between blocks")
     sub.add_argument("-l", "--max-length", type=_at_least(1), default=merge.max_length,

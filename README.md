@@ -122,18 +122,20 @@ maftools merge -s 0.75 -d 100 -o merged.maf alignment.maf
 ```
 
 **Options:**
-- `-s, --species-consensus`: Minimum consensus between blocks for merging (default: 0.75)
+- `-s, --species-consensus`: Minimum share of the sequences of both blocks that can be joined (default: 0.75)
 - `-r, --no-reference`: Apply `--max-gaps` to the first sequence as well
 - `-d, --max-distance`: Maximum number of unaligned bases between blocks (default: 0)
 - `-l, --max-length`: Maximum number of columns of merged blocks (default: 1000)
-- `-g, --max-gaps`: Maximum gap fraction before dropping sequences (default: 0.5)
+- `-g, --max-gaps`: Maximum gap fraction before dropping sequences, not counting the columns between
+  merged blocks (default: 0.5)
 - `-m, --min-seqs`: Minimum number of sequences to merge, and to write a block (default: 2)
 - `-o, --output`: Output MAF file (default: standard output)
 
 **Behavior:**
 - Sequences are joined only if name and strand agree and the distance is within `--max-distance`;
-  others are dropped from the merged block.
-- Unaligned bases between blocks are written as `N`, padded with gaps.
+  others are dropped from the merged block. Their number is reported.
+- Unaligned bases between blocks are written as `N`, padded with gaps. These columns are not an
+  alignment; `N` is not counted in identities (see below).
 
 ### 6. toBed
 Converts MAF alignment blocks to BED format.
@@ -370,6 +372,9 @@ maftools species -r -s hg38,panTro6,mm39 genome.maf.gz | maftools filter - | maf
 - Gap characters are represented by '-'
 - For sequences on the minus strand, start counts from the end of the plus strand
 - Scores and `i`/`e` lines are kept for unchanged blocks and removed from cut or merged ones
+- Identity (`filter`, `blockdescribe`, `thin`, `dedup`) is counted over columns in which not both sequences
+  have a gap; a base facing a gap is a mismatch. Columns in which either sequence has an `N` are not
+  counted.
 - Each block contains aligned sequences with metadata (start, size, strand, srcSize)
 
 ## Python API
