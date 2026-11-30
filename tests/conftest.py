@@ -5,8 +5,8 @@ from io import StringIO
 
 import pytest
 
-from maftools.blocks import Block, Row, count_bases
-from maftools.mafio import MafReader, format_block
+from mafwright.blocks import Block, Row, count_bases
+from mafwright.mafio import MafReader, format_block
 
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
 

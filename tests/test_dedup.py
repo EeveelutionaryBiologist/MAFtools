@@ -2,8 +2,8 @@ from collections import Counter
 
 import pytest
 
-from maftools.blocks import Block
-from maftools.operations import dedup_blocks
+from mafwright.blocks import Block
+from mafwright.operations import dedup_blocks
 
 
 def dedup(block, keep="best", min_seqs=1, stats=None):

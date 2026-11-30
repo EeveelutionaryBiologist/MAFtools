@@ -2,11 +2,11 @@ import os
 
 import pytest
 
-from maftools.bed import Interval
-from maftools.blocks import Block
-from maftools.index import MafIndex, build_index, index_path
-from maftools.mafio import MafError, MafReader, format_block
-from maftools.operations import select_blocks
+from mafwright.bed import Interval
+from mafwright.blocks import Block
+from mafwright.index import MafIndex, build_index, index_path
+from mafwright.mafio import MafError, MafReader, format_block
+from mafwright.operations import select_blocks
 
 
 def write(path, blocks, newline="\n"):

@@ -2,7 +2,7 @@ from io import StringIO
 
 import pytest
 
-from maftools.mafio import MafError, MafReader, format_block, write_maf
+from mafwright.mafio import MafError, MafReader, format_block, write_maf
 
 FULL = """##maf version=1 scoring=multiz
 # a tree

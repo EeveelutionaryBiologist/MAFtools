@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from maftools import __version__, cli
-from maftools.cli import main
-from maftools.mafio import MafReader
+from mafwright import __version__, cli
+from mafwright.cli import main
+from mafwright.mafio import MafReader
 
 ROOT = Path(__file__).parent.parent
 MAF, BED = str(ROOT / "Example/test.maf"), str(ROOT / "Example/test.bed")
@@ -112,7 +112,7 @@ def test_version(capsys):
 
 
 def test_script_runs_from_checkout():
-    done = subprocess.run([sys.executable, ROOT / "MAFtools.py", "describe", MAF],
+    done = subprocess.run([sys.executable, ROOT / "MAFwright.py", "describe", MAF],
                           capture_output=True, text=True)
     assert done.returncode == 0 and "Number of blocks: 4" in done.stdout
 
@@ -120,7 +120,7 @@ def test_script_runs_from_checkout():
 # --- compression, pipes, index ----------------------------------------------
 
 def shell(*argv, stdin=b""):
-    return subprocess.run([sys.executable, ROOT / "MAFtools.py", *map(str, argv)],
+    return subprocess.run([sys.executable, ROOT / "MAFwright.py", *map(str, argv)],
                           input=stdin, capture_output=True)
 
 
@@ -165,7 +165,7 @@ def test_bed_from_standard_input(capsys):
 
 
 def test_closed_pipe_is_quiet():
-    command = f"'{sys.executable}' '{ROOT / 'MAFtools.py'}' window -l 5 -s 1 '{MAF}' | head -1"
+    command = f"'{sys.executable}' '{ROOT / 'MAFwright.py'}' window -l 5 -s 1 '{MAF}' | head -1"
     done = subprocess.run(command, shell=True, capture_output=True, text=True)
     assert done.stdout == "##maf version=1\n" and done.stderr == ""
 

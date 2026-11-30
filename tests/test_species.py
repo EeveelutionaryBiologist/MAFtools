@@ -2,8 +2,8 @@ from collections import Counter
 
 import pytest
 
-from maftools.blocks import Block
-from maftools.operations import SpeciesOptions, species_blocks
+from mafwright.blocks import Block
+from mafwright.operations import SpeciesOptions, species_blocks
 
 
 def species(block, *names, stats=None, seen=None, **kw):

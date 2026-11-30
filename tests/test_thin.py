@@ -3,11 +3,11 @@ from itertools import combinations
 
 import pytest
 
-from maftools.blocks import Block, Row
-from maftools.cli import main
-from maftools.mafio import format_block
-from maftools.metrics import pairwise_identity
-from maftools.operations import ThinOptions, thin_blocks, thin_rows
+from mafwright.blocks import Block, Row
+from mafwright.cli import main
+from mafwright.mafio import format_block
+from mafwright.metrics import pairwise_identity
+from mafwright.operations import ThinOptions, thin_blocks, thin_rows
 
 
 def rows_with_identities(*identities, length=100):

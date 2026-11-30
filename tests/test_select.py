@@ -1,10 +1,10 @@
 import pytest
 from io import StringIO
 
-from maftools.bed import Interval, IntervalIndex, chrom_names, read_bed
-from maftools.blocks import Block
-from maftools.mafio import MafError
-from maftools.operations import select_blocks
+from mafwright.bed import Interval, IntervalIndex, chrom_names, read_bed
+from mafwright.blocks import Block
+from mafwright.mafio import MafError
+from mafwright.operations import select_blocks
 
 
 def select(block, start, end, chrom="sp0.chr1", **kw):

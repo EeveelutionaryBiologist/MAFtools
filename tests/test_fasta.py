@@ -1,7 +1,7 @@
 from collections import Counter
 
-from maftools.blocks import Block, Row
-from maftools.reports import fasta_blocks, fasta_concatenated
+from mafwright.blocks import Block, Row
+from mafwright.reports import fasta_blocks, fasta_concatenated
 
 
 def parse(lines):

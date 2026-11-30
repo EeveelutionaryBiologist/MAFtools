@@ -296,7 +296,7 @@ def _merge(args: argparse.Namespace, reader: MafReader) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="maftools", description="Process Multiple Alignment Format (MAF) files."
+        prog="mafwright", description="Process Multiple Alignment Format (MAF) files."
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="program", required=True)

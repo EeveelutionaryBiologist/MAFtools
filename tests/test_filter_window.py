@@ -2,9 +2,9 @@ from collections import Counter
 
 import pytest
 
-from maftools.blocks import Block
-from maftools.metrics import pairwise_identity
-from maftools.operations import FilterCriteria, filter_blocks, window_blocks, window_starts
+from mafwright.blocks import Block
+from mafwright.metrics import pairwise_identity
+from mafwright.operations import FilterCriteria, filter_blocks, window_blocks, window_starts
 
 LOOSE = dict(max_gaps=1, min_similarity=0, max_similarity=1, min_length=0, min_seqs=1)
 

@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from maftools.bed import Interval
-from maftools.blocks import Block, reverse_complement
-from maftools.cli import main
-from maftools.mafio import format_block
-from maftools.stitch import feature_name, file_names, stitch
+from mafwright.bed import Interval
+from mafwright.blocks import Block, reverse_complement
+from mafwright.cli import main
+from mafwright.mafio import format_block
+from mafwright.stitch import feature_name, file_names, stitch
 
 ROOT = Path(__file__).parent.parent
 MAF, BED = str(ROOT / "Example/test.maf"), str(ROOT / "Example/test.bed")

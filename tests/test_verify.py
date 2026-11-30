@@ -4,12 +4,12 @@ from io import StringIO
 
 import pytest
 
-from maftools.blocks import Block, Row, reverse_complement
-from maftools.cli import main
-from maftools.fasta import Fasta, Genomes
-from maftools.mafio import MafError, MafReader, format_block
-from maftools.operations import MergeOptions, merge_blocks, window_blocks
-from maftools.verify import verify
+from mafwright.blocks import Block, Row, reverse_complement
+from mafwright.cli import main
+from mafwright.fasta import Fasta, Genomes
+from mafwright.mafio import MafError, MafReader, format_block
+from mafwright.operations import MergeOptions, merge_blocks, window_blocks
+from mafwright.verify import verify
 
 
 def write_fasta(path, sequences, width=60, newline="\n"):

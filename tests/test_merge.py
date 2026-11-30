@@ -2,8 +2,8 @@ from collections import Counter
 
 import pytest
 
-from maftools.blocks import Block
-from maftools.operations import MergeOptions, merge_blocks
+from mafwright.blocks import Block
+from mafwright.operations import MergeOptions, merge_blocks
 
 
 def merge(*blocks, **kw):
@@ -91,7 +91,7 @@ def test_consensus_counts_rows_that_can_be_joined(oracle):
 
 def test_merging_does_not_change_identities(oracle):
     """The N between blocks are no evidence of similarity."""
-    from maftools.metrics import pairwise_identity
+    from mafwright.metrics import pairwise_identity
     for _ in range(10):
         lengths = [oracle.rng.randrange(20, 60) for _ in range(3)]
         parts = [oracle.random_block(rows=3, columns=lengths[0], gaps=0.2, strands="+")]
@@ -134,7 +134,7 @@ def test_gap_only_columns_of_the_input_do_not_count(oracle):
 
 
 def test_block_without_bases_is_dropped(oracle):
-    from maftools.blocks import Row
+    from mafwright.blocks import Row
     rows = [Row(f"sp{i}.chr1", 0, 0, "+", 9, "---") for i in range(3)]
     stats = Counter()
     assert list(merge_blocks([Block(rows)], MergeOptions(), stats)) == []
