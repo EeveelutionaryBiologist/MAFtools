@@ -1,4 +1,5 @@
 __pycache__/
+MERGE_ISSUES.md
 *.egg-info/
 .pytest_cache/
 .venv/
