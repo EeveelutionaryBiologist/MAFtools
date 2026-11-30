@@ -4,6 +4,11 @@
 
 Rewritten as a package with a test suite. No dependencies.
 
+Renamed from MAFtools to MAFwright: the command and the Python package are now `mafwright`, and
+`python MAFwright.py` runs it from a checkout.
+
+Now under the MIT license (previously GPLv2).
+
 ### Wrong results in 1.0.0, now fixed
 
 - `select`: all sequences received the start coordinate of the reference.

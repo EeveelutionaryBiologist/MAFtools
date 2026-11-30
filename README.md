@@ -1,15 +1,15 @@
-# MAFtools
+# MAFwright
 
 A comprehensive Python toolkit for processing and analyzing Multiple Alignment Format (MAF) files.
 
 ## Overview
 
-MAFtools is a command-line utility that provides various operations for MAF alignment files, including filtering, merging, windowing, and format conversion. It's particularly useful for comparative genomics analyses where you need to manipulate whole-genome alignments.
+MAFwright is a command-line utility that provides various operations for MAF alignment files, including filtering, merging, windowing, and format conversion. It's particularly useful for comparative genomics analyses where you need to manipulate whole-genome alignments.
 
 **Version:** 2.0.0 (in development)  
 **Author:** Christopher Klapproth  
 **Institution:** University Leipzig  
-**License:** GPLv2
+**License:** MIT
 
 ### Installation
 Requires Python 3.10 or newer. There are no other dependencies.
@@ -18,7 +18,7 @@ Requires Python 3.10 or newer. There are no other dependencies.
 pip install .
 ```
 
-Without installing, use `python MAFtools.py` from a checkout in place of `maftools`.
+Without installing, use `python MAFwright.py` from a checkout in place of `mafwright`.
 
 > **Results from version 1.0.0:** `select`, `filter`, `window` and `merge` had bugs that
 > produced wrong output, mostly without an error. See [CHANGELOG.md](CHANGELOG.md)
@@ -27,7 +27,7 @@ Without installing, use `python MAFtools.py` from a checkout in place of `maftoo
 ## Usage
 
 ```bash
-maftools [program] [options] [MAF file]
+mafwright [program] [options] [MAF file]
 ```
 
 Where `program` is one of: `describe`, `blockdescribe`, `select`, `stitch`, `index`, `filter`, `species`, `dedup`, `thin`, `window`, `merge`, `toBed`, `toFasta`, `verify`
@@ -42,7 +42,7 @@ Output files named `*.gz` are compressed. Progress messages go to standard error
 Provides summary statistics about a MAF file.
 
 ```bash
-maftools describe alignment.maf
+mafwright describe alignment.maf
 ```
 
 **Output includes:**
@@ -56,7 +56,7 @@ maftools describe alignment.maf
 Extracts alignment blocks based on BED coordinates.
 
 ```bash
-maftools select -b regions.bed -o extracted.maf alignment.maf
+mafwright select -b regions.bed -o extracted.maf alignment.maf
 ```
 
 **Options:**
@@ -79,7 +79,7 @@ maftools select -b regions.bed -o extracted.maf alignment.maf
 Filters MAF alignment blocks based on various criteria.
 
 ```bash
-maftools filter -g 0.25 -n 3 -o filtered.maf alignment.maf
+mafwright filter -g 0.25 -n 3 -o filtered.maf alignment.maf
 ```
 
 **Options:**
@@ -100,7 +100,7 @@ maftools filter -g 0.25 -n 3 -o filtered.maf alignment.maf
 Applies a sliding window approach to create overlapping smaller alignment blocks.
 
 ```bash
-maftools window -l 120 -s 40 -o windowed.maf alignment.maf
+mafwright window -l 120 -s 40 -o windowed.maf alignment.maf
 ```
 
 **Options:**
@@ -118,7 +118,7 @@ maftools window -l 120 -s 40 -o windowed.maf alignment.maf
 Merges adjacent alignment blocks based on species consensus and distance criteria.
 
 ```bash
-maftools merge -s 0.75 -d 100 -o merged.maf alignment.maf
+mafwright merge -s 0.75 -d 100 -o merged.maf alignment.maf
 ```
 
 **Options:**
@@ -141,7 +141,7 @@ maftools merge -s 0.75 -d 100 -o merged.maf alignment.maf
 Converts MAF alignment blocks to BED format.
 
 ```bash
-maftools toBed -o alignment.bed alignment.maf
+mafwright toBed -o alignment.bed alignment.maf
 ```
 
 **Options:**
@@ -158,7 +158,7 @@ Coordinates are always on the plus strand.
 Generates a detailed tab-delimited summary of each alignment block.
 
 ```bash
-maftools blockdescribe -o blocks_summary.tsv alignment.maf
+mafwright blockdescribe -o blocks_summary.tsv alignment.maf
 ```
 
 **Options:**
@@ -193,7 +193,7 @@ This is useful for:
 Indexes the reference positions of an uncompressed MAF file.
 
 ```bash
-maftools index alignment.maf
+mafwright index alignment.maf
 ```
 
 This writes `alignment.maf.mfi`. `select` uses the index automatically and gives the same output as
@@ -204,7 +204,7 @@ with a warning.
 Keeps, drops or reorders species.
 
 ```bash
-maftools species -s hg38,panTro6,mm39 -o primates.maf alignment.maf
+mafwright species -s hg38,panTro6,mm39 -o primates.maf alignment.maf
 ```
 
 **Options:**
@@ -224,7 +224,7 @@ may no longer be sorted by the new reference.
 Writes aligned sequences as FASTA.
 
 ```bash
-maftools toFasta -c -o alignment.fa alignment.maf
+mafwright toFasta -c -o alignment.fa alignment.maf
 ```
 
 **Options:**
@@ -239,7 +239,7 @@ Without `-c`, every sequence of every block is one record, named like `hg38.chr1
 Reduces blocks to at most one sequence per species, for example where a species has paralogs.
 
 ```bash
-maftools dedup -k best -o single.maf alignment.maf
+mafwright dedup -k best -o single.maf alignment.maf
 ```
 
 **Options:**
@@ -258,8 +258,8 @@ Checks every base of an alignment against the genomes it was made from. This fin
 strands and sizes in MAF files from any program.
 
 ```bash
-maftools verify -d genomes/ alignment.maf
-maftools verify -g hg38=hg38.fa -g mm39=mouse.fa alignment.maf
+mafwright verify -d genomes/ alignment.maf
+mafwright verify -g hg38=hg38.fa -g mm39=mouse.fa alignment.maf
 ```
 
 **Options:**
@@ -286,7 +286,7 @@ Reduces blocks to a limited number of sequences of suitable similarity, for prog
 accept only a few sequences.
 
 ```bash
-maftools thin -n 6 -t 0.8 -o thin.maf alignment.maf
+mafwright thin -n 6 -t 0.8 -o thin.maf alignment.maf
 ```
 
 **Options:**
@@ -307,7 +307,7 @@ Writes one FASTA alignment for every region in a BED file, for example a gene or
 all blocks that overlap it.
 
 ```bash
-maftools stitch -b genes.bed -d alignments/ alignment.maf
+mafwright stitch -b genes.bed -d alignments/ alignment.maf
 ```
 
 **Options:**
@@ -332,37 +332,37 @@ maftools stitch -b genes.bed -d alignments/ alignment.maf
 
 ```
 # Extract these regions from MAF
-maftools select -b Example/test.bed -o extracted.maf Example/test.maf
+mafwright select -b Example/test.bed -o extracted.maf Example/test.maf
 ```
 
 ### Filter alignments for quality or similarity criteria:
 ```bash
 # Keep blocks with at most 15% gaps, 3+ sequences and at least 70% similarity
-maftools filter -g 0.15 -n 3 -m 0.70 -o filtered.maf Example/test.maf
+mafwright filter -g 0.15 -n 3 -m 0.70 -o filtered.maf Example/test.maf
 ```
 
 ### Create sliding windows for analysis:
 ```bash
 # Create 100bp windows, each starting 25bp after the previous one
-maftools window -l 100 -s 25 -o windows.maf genome.maf
+mafwright window -l 100 -s 25 -o windows.maf genome.maf
 ```
 
 ### Alignments of annotated RNAs:
 ```bash
-maftools stitch -b Example/test.bed -d alignments Example/test.maf
+mafwright stitch -b Example/test.bed -d alignments Example/test.maf
 ```
 
 ### Prepare an RNA structure screen:
 ```bash
 # One sequence per species, windows of 120 columns, at most six sequences each
-maftools dedup genome.maf.gz | maftools window -l 120 -s 40 - | maftools thin -n 6 - \
-  | maftools filter -g 0.25 -n 3 -o screen.maf -
+mafwright dedup genome.maf.gz | mafwright window -l 120 -s 40 - | mafwright thin -n 6 - \
+  | mafwright filter -g 0.25 -n 3 -o screen.maf -
 ```
 
 ### Combine commands:
 ```bash
 # Windows over three species, with the first as reference
-maftools species -r -s hg38,panTro6,mm39 genome.maf.gz | maftools filter - | maftools window -o windows.maf.gz -
+mafwright species -r -s hg38,panTro6,mm39 genome.maf.gz | mafwright filter - | mafwright window -o windows.maf.gz -
 ```
 
 ## MAF Format Notes
@@ -380,14 +380,14 @@ maftools species -r -s hg38,panTro6,mm39 genome.maf.gz | maftools filter - | maf
 ## Python API
 
 ```python
-from maftools import MafReader
+from mafwright import MafReader
 
 with open("alignment.maf") as handle:
     for block in MafReader(handle):
         print(block.reference.src, block.reference.start, block.columns)
 ```
 
-`maftools.operations` has the same transformations as the command line, as generators.
+`mafwright.operations` has the same transformations as the command line, as generators.
 
 ## Development
 
@@ -398,8 +398,8 @@ pytest
 
 ## Citation
 
-If you use MAFtools in your research, please cite:
+If you use MAFwright in your research, please cite:
 ```
-Klapproth, C. (2024). MAFtools: A toolkit for Multiple Alignment Format file manipulation. 
+Klapproth, C. MAFwright: Verified processing of MAF genome alignments. (preprint in preparation) 
 University Leipzig. Version 1.0.0.
 ```

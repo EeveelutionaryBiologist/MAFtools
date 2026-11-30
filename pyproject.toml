@@ -1,14 +1,15 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "maftools"
+name = "mafwright"
 dynamic = ["version"]
 description = "Filter, cut, merge and summarise Multiple Alignment Format (MAF) files"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "GPLv2" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Christopher Klapproth" }]
 dependencies = []
 
@@ -16,13 +17,13 @@ dependencies = []
 test = ["pytest", "biopython"]
 
 [project.scripts]
-maftools = "maftools.cli:main"
+mafwright = "mafwright.cli:main"
 
 [tool.hatch.version]
-path = "src/maftools/__init__.py"
+path = "src/mafwright/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/maftools"]
+packages = ["src/mafwright"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
