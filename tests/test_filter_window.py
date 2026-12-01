@@ -75,6 +75,9 @@ def test_window_without_reference_bases_is_skipped(oracle):
     stats = Counter()
     assert len(list(window_blocks([block], 10, 10, stats))) == 1
     assert stats["skipped"] == 2
+    short_gap_ref = Block([oracle.row(0, 0, "-" * 5), oracle.row(1, 0, "x" * 5)])
+    assert list(window_blocks([short_gap_ref], 10, 10, stats)) == []
+    assert stats["skipped"] == 3
 
 
 def test_window_step_is_validated(oracle):

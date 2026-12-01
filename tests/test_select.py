@@ -46,6 +46,9 @@ def test_gap_only_row_is_dropped_but_block_kept(oracle):
     rows = [oracle.row(0, 1000, "x" * 100), oracle.row(1, 1000, "x" * 10 + "-" * 90)]
     (part,) = select(Block(rows), 1050, 1060)
     assert [r.src for r in part.rows] == ["sp0.chr1"]
+    full = [oracle.row(0, 1000, "x" * 10), oracle.row(1, 1000, "-" * 10)]
+    (whole,) = select(Block(full), 900, 1100)
+    assert [r.src for r in whole.rows] == ["sp0.chr1"]
 
 
 def test_flanks(oracle):

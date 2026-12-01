@@ -129,9 +129,13 @@ class Block:
         Returns None if the reference has no base in the slice, because such a
         block has no reference position.
         """
+        if not self.rows or not self.rows[0].size:
+            return None
         if first <= 0 and last >= self.columns:
-            return self
-        rows = [row.sliced(first, last) for row in self.rows]
+            if all(row.size for row in self.rows):
+                return self
+            return self.derived([row for row in self.rows if row.size])
+        rows = [row.sliced(max(0, first), last) for row in self.rows]
         if not rows[0].size:
             return None
         return self.derived([row for row in rows if row.size])
