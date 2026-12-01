@@ -106,7 +106,7 @@ def _to_fasta(args: argparse.Namespace, reader: MafReader) -> None:
               "(see dedup)")
 
 
-def _index(args: argparse.Namespace, reader: MafReader) -> None:
+def _index(args: argparse.Namespace) -> None:
     _note(f"{build_index(args.maf)} blocks indexed in {index_path(args.maf)}")
 
 
@@ -436,8 +436,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.maf == STDIO and STDIO in side_inputs:
         parser.error("only one input can be read from standard input")
     try:
-        with open_input(args.maf) as handle:
-            status = args.run(args, MafReader(handle, args.maf))
+        if args.command == "index":
+            status = _index(args)
+        else:
+            with open_input(args.maf) as handle:
+                status = args.run(args, MafReader(handle, args.maf))
         sys.stdout.flush()
         return status or 0
     except BrokenPipeError:  # e.g. piped into head

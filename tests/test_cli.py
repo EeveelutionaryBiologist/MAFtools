@@ -241,6 +241,14 @@ def test_damaged_index_is_ignored(capsys, tmp_path):
     assert code == 0 and len(blocks(out)) == 4 and "not used" in err
 
 
+def test_index_rejects_stdin_and_gzip_without_reading(capsys, tmp_path):
+    bad_gz = tmp_path / "bad.maf.gz"
+    bad_gz.write_bytes(b"\x1f\x8b\x08\xff\xfe")
+    for target in ("-", bad_gz):
+        code, _, err = run(capsys, "index", target)
+        assert code == 1 and "uncompressed" in err
+
+
 # --- species and FASTA ------------------------------------------------------
 
 def test_species(capsys, tmp_path):
