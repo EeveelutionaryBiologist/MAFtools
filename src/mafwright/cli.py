@@ -27,7 +27,7 @@ from .operations import (
 from .reports import (
     bed_lines, block_table, describe, fasta_blocks, fasta_concatenated, fasta_record,
 )
-from .stitch import Stitched, file_names, stitch
+from .stitch import Stitched, file_names, stitch, unique_names
 from .verify import HEADER, verify
 
 
@@ -163,8 +163,11 @@ def _stitch(args: argparse.Namespace, reader: MafReader) -> None:
     with _blocks_near(args, reader, intervals) as blocks:
         features = stitch(blocks, intervals, stats)
         if args.directory is None:
+            found = list(features)
             _write_lines(args, (
-                line for f in features for line in _stitched_lines(f, f"{f.name}|")
+                line
+                for f, name in zip(found, unique_names(f.name for f in found))
+                for line in _stitched_lines(f, f"{name}|")
             ))
         else:
             os.makedirs(args.directory, exist_ok=True)

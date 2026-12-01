@@ -8,7 +8,7 @@ from mafwright.bed import Interval
 from mafwright.blocks import Block, reverse_complement
 from mafwright.cli import main
 from mafwright.mafio import format_block
-from mafwright.stitch import feature_name, file_names, stitch
+from mafwright.stitch import feature_name, file_names, stitch, unique_names
 
 ROOT = Path(__file__).parent.parent
 MAF, BED = str(ROOT / "Example/test.maf"), str(ROOT / "Example/test.bed")
@@ -152,9 +152,28 @@ def test_names():
     assert feature_name(Interval("c", 1, 2, "tRNA", "-")) == "tRNA"
     assert feature_name(Interval("c", 1, 2, "my gene")) == "my_gene"
     assert feature_name(Interval("c", 1, 2, ".", "-")) == "c_1_2_-"
+    assert list(unique_names(["a", "a_2", "a", "A"])) == ["a", "a_2", "a_3", "A"]
     names = list(file_names(["a", "A", "a", "../../etc/x", "..", "", "a b/c", "x" * 500]))
     assert names == ["a", "A_2", "a_3", "_.._etc_x", "_", "__2", "a_b_c", "x" * 200]
     assert not any(os.sep in name or name.startswith(".") for name in names)
+
+
+def test_duplicate_names_and_multi_source_stats(capsys, tmp_path):
+    from mafwright.blocks import Row
+    maf, bed = tmp_path / "x.maf", tmp_path / "x.bed"
+    blocks = [
+        Block([Row("hg38.chr1", 0, 4, "+", 100, "ACGT"), Row("mm39.chr1", 0, 4, "+", 100, "ACGT")]),
+        Block([Row("mm39.chr1", 0, 4, "+", 100, "TGCA"), Row("hg38.chr1", 0, 4, "+", 100, "TGCA")]),
+        Block([Row("hg38.chr1", 20, 4, "+", 100, "GGGG")]),
+    ]
+    maf.write_text("".join(format_block(b) for b in blocks))
+    bed.write_text("chr1\t0\t10\tgeneA\t0\t+\nhg38.chr1\t20\t24\tgeneA\t0\t+\n")
+    code, out, err = run(capsys, "stitch", "-b", bed, maf)
+    assert code == 0
+    ids = [line[1:].split()[0] for line in out.splitlines() if line.startswith(">")]
+    assert len(ids) == len(set(ids))
+    assert ids == ["geneA|hg38", "geneA|mm39", "geneA_2|mm39", "geneA_2|hg38", "geneA_3|hg38"]
+    assert "2 of 2 intervals matched, 1 only in part" in err
 
 
 def run(capsys, *argv):

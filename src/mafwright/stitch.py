@@ -105,6 +105,8 @@ def stitch(
                 part = part.reverse_complement()
             found.setdefault((order, ref.src), []).append(part)
 
+    stats["matched"] = len({order for order, _ in found})
+    partial: set[int] = set()
     for order, src in sorted(found):
         interval = intervals[order]
         parts = found[order, src]
@@ -114,11 +116,30 @@ def stitch(
         texts, covered = _join(parts, interval.start, end, stats)
         if interval.strand == "-":
             texts = {s: reverse_complement(t) for s, t in texts.items()}
-        stats["partial"] += covered < end - interval.start
+        if covered < end - interval.start:
+            partial.add(order)
+            stats["partial"] = len(partial)
         yield Stitched(
             feature_name(interval), src, interval.start, end, interval.strand, texts, covered
         )
-    stats["matched"] = len({order for order, _ in found})
+
+
+def _distinct(base: str, taken: set[str], fold: bool = False) -> str:
+    candidate, n = base, 1
+    key = candidate.lower() if fold else candidate
+    while key in taken:
+        n += 1
+        candidate = f"{base}_{n}"
+        key = candidate.lower() if fold else candidate
+    taken.add(key)
+    return candidate
+
+
+def unique_names(names: Iterable[str]) -> Iterator[str]:
+    """Distinct feature names for single-file FASTA output."""
+    taken: set[str] = set()
+    for name in names:
+        yield _distinct(name, taken)
 
 
 def file_names(names: Iterable[str]) -> Iterator[str]:
@@ -127,10 +148,4 @@ def file_names(names: Iterable[str]) -> Iterator[str]:
     for name in names:
         # no leading dot: no hidden files, and no way out of the directory
         base = re.sub(r"[^A-Za-z0-9._+-]", "_", name).lstrip(".")[:200] or "_"
-        candidate, n = base, 1
-        # not all file systems distinguish case
-        while candidate.lower() in taken:
-            n += 1
-            candidate = f"{base}_{n}"
-        taken.add(candidate.lower())
-        yield candidate
+        yield _distinct(base, taken, fold=True)
