@@ -24,14 +24,24 @@ class Fasta:
         if is_gzip(path):
             raise MafError(f"{path}: compressed FASTA is not supported, please decompress it")
         self._handle = open(path, "rb")
-        index = path + ".fai"
-        if os.path.exists(index) and os.stat(index).st_mtime_ns >= os.stat(path).st_mtime_ns:
-            self.records = self._read_index(index)
-        else:
-            self.records = self._scan()
+        try:
+            index = path + ".fai"
+            if os.path.exists(index) and os.stat(index).st_mtime_ns >= os.stat(path).st_mtime_ns:
+                self.records = self._read_index(index)
+            else:
+                self.records = self._scan()
+        except BaseException:
+            self._handle.close()
+            raise
 
     def close(self) -> None:
         self._handle.close()
+
+    def __enter__(self) -> Fasta:
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
 
     def _read_index(self, index: str) -> dict[str, Record]:
         records = {}
@@ -133,6 +143,12 @@ class Genomes:
     def close(self) -> None:
         for fasta in self.files():
             fasta.close()
+
+    def __enter__(self) -> Genomes:
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
 
     def find(self, src: str) -> tuple[Fasta, str] | None:
         """The file and the name of a source, or None."""

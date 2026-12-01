@@ -131,10 +131,8 @@ def _blocks_near(
     if index is None:
         yield reader
         return
-    try:
+    with index:
         yield index.blocks(intervals)
-    finally:
-        index.close()
 
 
 def _read_intervals(args: argparse.Namespace, stranded: bool) -> list[Interval]:
@@ -246,29 +244,28 @@ def _window(args: argparse.Namespace, reader: MafReader) -> None:
 
 def _verify(args: argparse.Namespace, reader: MafReader) -> int:
     """Exit status 1 if there are problems, or if nothing could be checked."""
-    genomes = Genomes()
-    for item in args.genome:
-        species, equals, path = item.partition("=")
-        if equals and not os.path.exists(item):
-            genomes.add(path, species)
-        else:
-            genomes.add(item)
-    for directory in args.directory:
-        if not genomes.add_directory(directory):
-            _note(f"warning: no FASTA files in {directory}")
-    args.genome_files = [fasta.path for fasta in genomes.files()]
-    stats: Counter = Counter()
-    unknown: Counter = Counter()
-    kinds: Counter = Counter()
+    with Genomes() as genomes:
+        for item in args.genome:
+            species, equals, path = item.partition("=")
+            if equals and not os.path.exists(item):
+                genomes.add(path, species)
+            else:
+                genomes.add(item)
+        for directory in args.directory:
+            if not genomes.add_directory(directory):
+                _note(f"warning: no FASTA files in {directory}")
+        args.genome_files = [fasta.path for fasta in genomes.files()]
+        stats: Counter = Counter()
+        unknown: Counter = Counter()
+        kinds: Counter = Counter()
 
-    def lines() -> Iterator[str]:
-        yield "\t".join(HEADER)
-        for problem in verify(reader, genomes, stats, unknown):
-            kinds[problem.problem] += 1
-            yield "\t".join(map(str, problem))
+        def lines() -> Iterator[str]:
+            yield "\t".join(HEADER)
+            for problem in verify(reader, genomes, stats, unknown):
+                kinds[problem.problem] += 1
+                yield "\t".join(map(str, problem))
 
-    _write_lines(args, lines())
-    genomes.close()
+        _write_lines(args, lines())
     _note(f"{stats['checked']} sequences checked, {stats['problems']} with problems")
     for kind, count in kinds.most_common():
         _note(f"  {kind}: {count}")
@@ -444,7 +441,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.flush()
         return status or 0
     except BrokenPipeError:  # e.g. piped into head
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        if sys.stdout is sys.__stdout__:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            try:
+                os.dup2(devnull, sys.stdout.fileno())
+            finally:
+                os.close(devnull)
     except UnicodeDecodeError:
         _note(f"error: {args.maf} or another input is not a text file")
         return 1

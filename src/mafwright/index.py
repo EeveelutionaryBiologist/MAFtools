@@ -104,6 +104,12 @@ class MafIndex:
     def close(self) -> None:
         self._db.close()
 
+    def __enter__(self) -> MafIndex:
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
     def is_current(self) -> bool:
         try:
             row = self._db.execute("SELECT version, size, mtime FROM meta").fetchone()

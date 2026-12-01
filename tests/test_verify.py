@@ -99,6 +99,40 @@ def test_malformed_fasta(tmp_path, content, message):
         Fasta(str(path))
 
 
+def test_fasta_and_genomes_close_handles(tmp_path):
+    bad = tmp_path / "bad.fa"
+    bad.write_text("not fasta\n")
+    opened = []
+    real_open = open
+
+    def tracking_open(*args, **kw):
+        h = real_open(*args, **kw)
+        opened.append(h)
+        return h
+
+    import mafwright.fasta as fasta_mod
+    orig = fasta_mod.open if hasattr(fasta_mod, "open") else None
+    fasta_mod.open = tracking_open
+    try:
+        with pytest.raises(MafError):
+            Fasta(str(bad))
+        assert opened and all(h.closed for h in opened)
+    finally:
+        if orig is None:
+            delattr(fasta_mod, "open")
+        else:
+            fasta_mod.open = orig
+
+    good = write_fasta(tmp_path / "ok.fa", {"chr1": "ACGT"})
+    with Fasta(good) as fa:
+        assert not fa._handle.closed
+    assert fa._handle.closed
+    with Genomes() as gs:
+        gs.add(good, "sp0")
+        assert not gs.files()[0]._handle.closed
+    assert gs.files()[0]._handle.closed
+
+
 def test_names(tmp_path):
     a = write_fasta(tmp_path / "a.fa", {"chr1": "A", "hg.chr2": "C"})
     b = write_fasta(tmp_path / "b.fa", {"chr1": "G", "mm.chr1": "T", "NC_000001.1": "A"})

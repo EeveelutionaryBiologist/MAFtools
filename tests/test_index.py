@@ -102,9 +102,8 @@ def test_empty_file(tmp_path):
     maf = tmp_path / "x.maf"
     maf.write_text("##maf version=1\n")
     assert build_index(str(maf)) == 0
-    index = MafIndex(str(maf))
-    assert index.is_current() and index.offsets([Interval("chr1", 0, 9)]) == []
-    index.close()
+    with MafIndex(str(maf)) as index:
+        assert index.is_current() and index.offsets([Interval("chr1", 0, 9)]) == []
 
 
 def test_gzip_is_refused(tmp_path):
