@@ -124,9 +124,11 @@ class MafReader:
 
 def format_block(block: Block) -> str:
     """Render a block as MAF text, including the trailing blank line."""
+    rows = block.rows
+    if not rows or not block.columns:
+        raise ValueError("cannot format an empty alignment block")
     attrs = (k if v is None else f"{k}={v}" for k, v in block.attrs.items())
     lines = [" ".join(["a", *attrs])]
-    rows = block.rows
     src_w = max(len(r.src) for r in rows)
     start_w = max(len(str(r.start)) for r in rows)
     size_w = max(len(str(r.size)) for r in rows)

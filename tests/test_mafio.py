@@ -37,6 +37,13 @@ def test_empty_file():
     assert read("") == [] and read("##maf version=1\n\n") == []
 
 
+def test_format_block_rejects_empty_block():
+    from mafwright.blocks import Block, Row
+    for block in (Block(), Block([Row("x.1", 0, 0, "+", 9, "")])):
+        with pytest.raises(ValueError, match="empty"):
+            format_block(block)
+
+
 def test_header_is_added_if_missing():
     out = StringIO()
     write_maf(out, [], ["# only a comment"])

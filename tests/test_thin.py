@@ -97,6 +97,13 @@ def test_small_blocks_are_unchanged(oracle):
     assert out is block
 
 
+def test_block_left_without_columns_is_dropped(oracle):
+    rows = [oracle.row(0, 0, "---"), oracle.row(1, 0, "xxx")]
+    stats = Counter()
+    assert list(thin_blocks([Block(rows)], ThinOptions(max_seqs=1), stats)) == []
+    assert stats == {"read": 1, "dropped": 1}
+
+
 @pytest.mark.parametrize("pair, identity", [
     (("AC-G", "ac-T"), 2 / 3), (("--", "--"), 0), (("A-", "-A"), 0), (("", ""), 0),
     (("AC--", "ACGT"), 0.5), (("ACGT", "ANNT"), 1), (("ACGT", "AnnC"), 0.5),

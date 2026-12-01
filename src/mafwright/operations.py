@@ -204,8 +204,14 @@ def dedup_blocks(
             stats["dropped"] += 1
             continue
         if removed:
-            stats["removed"] += removed
             block = block.derived([block.rows[i] for i in kept]).without_gap_columns()
+            if not block.columns:
+                stats["dropped"] += 1
+                continue
+            stats["removed"] += removed
+        elif not block.columns:
+            stats["dropped"] += 1
+            continue
         stats["kept"] += 1
         yield block
 
@@ -261,9 +267,15 @@ def thin_blocks(
         kept = thin_rows(block.rows, options)
         removed = len(block.rows) - len(kept)
         if removed:
+            block = block.derived([block.rows[i] for i in kept]).without_gap_columns()
+            if not block.columns:
+                stats["dropped"] += 1
+                continue
             stats["thinned"] += 1
             stats["removed"] += removed
-            block = block.derived([block.rows[i] for i in kept]).without_gap_columns()
+        elif not block.columns:
+            stats["dropped"] += 1
+            continue
         yield block
 
 

@@ -89,6 +89,13 @@ def test_gap_columns_are_removed(oracle):
     oracle.check(out)
 
 
+def test_block_left_without_columns_is_dropped(oracle):
+    rows = [oracle.row(0, 0, "---"), oracle.row(0, 10, "xxx")]
+    stats = Counter()
+    assert dedup(Block(rows), "first", stats=stats) == []
+    assert stats == {"read": 1, "affected": 1, "dropped": 1}
+
+
 def test_block_without_duplicates_is_unchanged(oracle):
     block = oracle.random_block()
     for keep in ("best", "first", "none"):
