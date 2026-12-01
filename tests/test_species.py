@@ -65,6 +65,16 @@ def test_stats_and_seen(oracle):
     assert stats == {"read": 1, "kept": 1, "changed_reference": 1} and seen == {"sp1"}
 
 
+def test_overlapping_species_and_full_names_match_all(oracle):
+    block = oracle.random_block(rows=3)
+    seen = set()
+    (out,) = species(block, "sp0", "sp0.chr1", require_all=True, seen=seen)
+    assert sources(out) == ["sp0.chr1"] and seen == {"sp0", "sp0.chr1"}
+    seen2 = set()
+    assert species(block, "sp0", "sp0.chr2", require_all=True, seen=seen2) == []
+    assert seen2 == {"sp0"}
+
+
 def test_reverse_complement(oracle):
     block = oracle.random_block(gaps=0.3)
     flipped = block.reverse_complement()

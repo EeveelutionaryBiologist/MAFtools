@@ -113,12 +113,14 @@ class SpeciesOptions:
     reorder: bool = False  # rows in the order of names; the first is the reference
     min_seqs: int = 1
 
+    def matches(self, row: Row) -> tuple[int, ...]:
+        """Positions of all names that match a row, in order."""
+        return tuple(i for i, name in enumerate(self.names) if name in (row.species, row.src))
+
     def rank(self, row: Row) -> int | None:
         """Position of the first name that matches a row."""
-        for i, name in enumerate(self.names):
-            if name in (row.species, row.src):
-                return i
-        return None
+        matched = self.matches(row)
+        return matched[0] if matched else None
 
 
 def species_blocks(
@@ -137,8 +139,9 @@ def species_blocks(
     seen = set() if seen is None else seen
     for block in blocks:
         stats["read"] += 1
-        ranks = [options.rank(row) for row in block.rows]
-        found = {rank for rank in ranks if rank is not None}
+        matched = [options.matches(row) for row in block.rows]
+        ranks = [m[0] if m else None for m in matched]
+        found = {rank for m in matched for rank in m}
         seen.update(options.names[rank] for rank in found)
         if options.require_all and len(found) < len(options.names):
             continue
