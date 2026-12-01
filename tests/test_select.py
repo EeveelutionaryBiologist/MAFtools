@@ -90,6 +90,10 @@ def test_slicing_drops_stale_score(oracle):
         ("hg38.chr10", "hg38.chr1", False),
         ("NC_037638.1", "NC_037638.1", True),
         ("NC_037638.1", "1", False),
+        ("NZ_CP012345.1", "NZ_CP012345.1", True),
+        ("NZ_CP012345.1", "1", False),
+        ("NZ_JAABCD010000001.1", "NZ_JAABCD010000001.1", True),
+        ("NZ_JAABCD010000001.1", "1", False),
         ("chr1", "chr1", True),
     ],
 )

@@ -10,8 +10,8 @@ from typing import NamedTuple
 
 from .mafio import MafError
 
-# e.g. NC_037638.1: the suffix is a version, not a chromosome name
-_ACCESSION = re.compile(r"[A-Z]{1,6}_?\d{5,}\.\d+")
+# e.g. NC_037638.1, NZ_CP012345.1: the suffix is a version, not a chromosome name
+_ACCESSION = re.compile(r"[A-Z]{1,6}(?:_[A-Z]{0,6})?\d{5,}\.\d+")
 
 
 class Interval(NamedTuple):
