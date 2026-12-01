@@ -130,6 +130,15 @@ def test_end_is_limited_to_the_sequence(oracle):
     assert feature.end == 5000 and len(feature.texts["sp0"]) == 40 and feature.covered == 40
 
 
+def test_block_past_src_size_keeps_equal_lengths():
+    from mafwright.blocks import Row
+    early = Block([Row("sp0.chr1", 80, 5, "+", 100, "AAAAA"), Row("sp2.chr1", 0, 5, "+", 100, "TTTTT")])
+    past = Block([Row("sp0.chr1", 90, 20, "+", 100, "A" * 20), Row("sp1.chr1", 0, 20, "+", 100, "C" * 20)])
+    feature = one([early, past], 80, 120)
+    assert feature.end == 110 and feature.covered == 25
+    assert {k: len(v) for k, v in feature.texts.items()} == {"sp0": 30, "sp2": 30, "sp1": 30}
+
+
 def test_order_and_unmatched(oracle):
     block = Block([oracle.row(0, 1000, "x" * 100)])
     stats = Counter()

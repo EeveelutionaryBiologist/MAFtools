@@ -39,7 +39,7 @@ def feature_name(interval: Interval) -> str:
 def _join(parts: list[Block], start: int, end: int, stats: Counter) -> tuple[dict[str, str], int]:
     """Join plus-strand parts. Reference bases without alignment become N."""
     reference = parts[0].reference.species
-    texts: dict[str, list[str]] = {}
+    texts: dict[str, list[str]] = {reference: []}
     lengths: Counter = Counter()
     total = covered = 0
     position = start
@@ -50,6 +50,8 @@ def _join(parts: list[Block], start: int, end: int, stats: Counter) -> tuple[dic
 
     def fill(until: int) -> None:
         nonlocal total
+        if until <= position:
+            return
         append(reference, "N" * (until - position))
         total += until - position
 
@@ -105,9 +107,11 @@ def stitch(
 
     for order, src in sorted(found):
         interval = intervals[order]
+        parts = found[order, src]
         # a feature may reach beyond the end of its sequence
-        end = min(interval.end, found[order, src][0].reference.src_size)
-        texts, covered = _join(found[order, src], interval.start, end, stats)
+        limit = max(parts[0].reference.src_size, *(p.reference.end for p in parts))
+        end = min(interval.end, limit)
+        texts, covered = _join(parts, interval.start, end, stats)
         if interval.strand == "-":
             texts = {s: reverse_complement(t) for s, t in texts.items()}
         stats["partial"] += covered < end - interval.start
