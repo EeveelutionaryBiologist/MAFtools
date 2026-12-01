@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
@@ -357,13 +358,23 @@ def _pair_rows(a: Block, b: Block, max_distance: int) -> list[tuple[Row, Row]]:
     return [(a.rows[i], b.rows[j]) for i, j in sorted(partner.items())]
 
 
-def merge_pair(a: Block, b: Block, options: MergeOptions) -> Block | None:
-    """Join two consecutive blocks, or return None if they must stay apart.
+def _empty_columns(rows: list[Row]) -> list[int]:
+    empty = [i for i, c in enumerate(rows[0].text) if c == GAP]
+    for row in rows[1:]:
+        empty = [i for i in empty if row.text[i] == GAP]
+    return empty
 
-    Rows that cannot be joined are dropped, so ``species_consensus`` is the
-    minimum share of rows of both blocks that must be joined. Unaligned bases
-    between the blocks become ``N``, padded with gaps to equal length.
-    """
+
+def _squeeze(text: str, empty: list[int]) -> str:
+    if not empty:
+        return text
+    edges = [-1, *empty, len(text)]
+    return "".join(text[a + 1 : b] for a, b in zip(edges, edges[1:]))
+
+
+def _merge_pair(
+    a: Block, b: Block, options: MergeOptions
+) -> tuple[Block, list[int], tuple[int, int]] | None:
     if not _joinable(a.reference, b.reference, options.max_distance):
         return None
     pairs = _pair_rows(a, b, options.max_distance)
@@ -371,8 +382,12 @@ def merge_pair(a: Block, b: Block, options: MergeOptions) -> Block | None:
         return None
     if len(pairs) < options.min_seqs:
         return None
+    empty_a = _empty_columns([left for left, _ in pairs])
+    empty_b = _empty_columns([right for _, right in pairs])
+    left_cols = a.columns - len(empty_a)
+    right_cols = b.columns - len(empty_b)
     bridge = max(_distance(left, right) for left, right in pairs)
-    if a.columns + bridge + b.columns > options.max_length:
+    if left_cols + bridge + right_cols > options.max_length:
         return None
     rows = []
     for left, right in pairs:
@@ -381,11 +396,27 @@ def merge_pair(a: Block, b: Block, options: MergeOptions) -> Block | None:
             replace(
                 left,
                 size=left.size + gap + right.size,
-                text=left.text + "N" * gap + GAP * (bridge - gap) + right.text,
+                text=(
+                    _squeeze(left.text, empty_a)
+                    + "N" * gap
+                    + GAP * (bridge - gap)
+                    + _squeeze(right.text, empty_b)
+                ),
                 quality=None,
             )
         )
-    return a.derived(rows)
+    return a.derived(rows), empty_a, (left_cols, left_cols + bridge)
+
+
+def merge_pair(a: Block, b: Block, options: MergeOptions) -> Block | None:
+    """Join two consecutive blocks, or return None if they must stay apart.
+
+    Rows that cannot be joined are dropped, so ``species_consensus`` is the
+    minimum share of rows of both blocks that must be joined. Unaligned bases
+    between the blocks become ``N``, padded with gaps to equal length.
+    """
+    result = _merge_pair(a, b, options)
+    return None if result is None else result[0]
 
 
 def _aligned_gap_fractions(block: Block, bridges: list[tuple[int, int]]) -> list[float]:
@@ -447,15 +478,20 @@ def merge_blocks(
         if current is None:
             current = block
             continue
-        merged = merge_pair(current, block, options)
-        if merged is None:
+        result = _merge_pair(current, block, options)
+        if result is None:
             yield from finish(current)
             current, bridges = block, []
         else:
+            merged, empty_a, new_bridge = result
             stats["merges"] += 1
             stats["rows_lost"] += len(current.rows) + len(block.rows) - 2 * len(merged.rows)
-            width = merged.columns - current.columns - block.columns
-            bridges.append((current.columns, current.columns + width))
+            if empty_a:
+                bridges = [
+                    (lo - bisect_left(empty_a, lo), hi - bisect_left(empty_a, hi))
+                    for lo, hi in bridges
+                ]
+            bridges.append(new_bridge)
             current = merged
     if current is not None:
         yield from finish(current)

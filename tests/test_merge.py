@@ -157,6 +157,30 @@ def test_max_length_includes_the_bridge(oracle):
     assert len(merge(a, b, max_distance=10, max_length=210)) == 1
 
 
+def test_orphaned_bridge_columns_do_not_count_against_max_length(oracle):
+    a = full(oracle, [1000, 1000, 1000], columns=4)
+    b = Block([oracle.row(0, 1004, "xxxx"), oracle.row(1, 1004, "xxxx"),
+               oracle.row(2, 1014, "xxxx")])
+    c = full(oracle, [1008, 1008], columns=4, species=[0, 1])
+    # a+b has a 10-column bridge solely for sp2 (18 columns); merging c drops sp2 -> 12 columns
+    (merged,) = merge(a, b, c, species_consensus=0.6, max_distance=10, max_length=18)
+    assert merged.columns == 12 and [r.src for r in merged.rows] == ["sp0.chr1", "sp1.chr1"]
+    oracle.check(merged)
+
+
+def test_remaining_bridge_columns_still_excluded_from_max_gaps_after_squeeze(oracle):
+    a = full(oracle, [1000, 1000, 1000], columns=4)
+    b = Block([oracle.row(0, 1004, "xxxx"), oracle.row(1, 1008, "xxxx"),
+               oracle.row(2, 1024, "xxxx")])
+    c = Block([oracle.row(0, 1008, "xxxx"), oracle.row(1, 1012, "xxxx")])
+    # a+b has a 20-col bridge; dropping sp2 in c shrinks it to 4 cols (sp1's gap),
+    # leaving 4 gaps in sp0 that must still be excluded from max_gaps=0.1
+    (merged,) = merge(a, b, c, species_consensus=0.6, max_distance=20, max_gaps=0.1,
+                      keep_reference=False)
+    assert merged.columns == 16 and [r.src for r in merged.rows] == ["sp0.chr1", "sp1.chr1"]
+    oracle.check(merged, bridged=True)
+
+
 def test_consensus_and_min_seqs(oracle):
     a, b = full(oracle, [1000] * 4), full(oracle, [1100] * 4, species=[0, 1])
     assert len(merge(a, b, species_consensus=0.67)) == 2  # 2 * 2 / (4 + 2)
