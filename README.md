@@ -1,18 +1,18 @@
 # MAFwright
 
-A comprehensive Python toolkit for processing and analyzing Multiple Alignment Format (MAF) files.
+A Python toolkit for processing and analyzing Multiple Alignment Format (MAF) files.
 
 ## Overview
 
-MAFwright is a command-line utility that provides various operations for MAF alignment files, including filtering, merging, windowing, and format conversion. It's particularly useful for comparative genomics analyses where you need to manipulate whole-genome alignments.
+MAFwright is a command-line utility that provides various operations for MAF alignment files, including filtering, merging, windowing, and format conversion. It's main use is comparative genomics analyses where you need to manipulate whole-genome alignments fast.
 
-**Version:** 2.0.0 (in development)  
+**Last Version:** 2.0.0   
 **Author:** Christopher Klapproth  
 **Institution:** University Leipzig  
 **License:** MIT
 
 ### Installation
-Requires Python 3.10 or newer. There are no other dependencies.
+Requires Python 3.10 or newer. There are no other dependencies. Everything is built on base libraries. 
 
 ```bash
 pip install .
@@ -20,9 +20,6 @@ pip install .
 
 Without installing, use `python MAFwright.py` from a checkout in place of `mafwright`.
 
-> **Results from version 1.0.0:** `select`, `filter`, `window` and `merge` had bugs that
-> produced wrong output, mostly without an error. See [CHANGELOG.md](CHANGELOG.md)
-> before relying on files made with that version.
 
 ## Usage
 
@@ -33,7 +30,7 @@ mafwright [program] [options] [MAF file]
 Where `program` is one of: `describe`, `blockdescribe`, `select`, `stitch`, `index`, `filter`, `species`, `dedup`, `thin`, `window`, `merge`, `toBed`, `toFasta`, `verify`
 
 Results go to standard output unless `-o` is given; an existing output file is replaced.
-Input may be gzipped, and `-` reads from standard input, so commands can be piped.
+Input may be gzipped, and `-` reads from standard input, so commands can be piped!
 Output files named `*.gz` are compressed. Progress messages go to standard error. The first sequence of each block is the reference.
 
 ## Core Functionality
