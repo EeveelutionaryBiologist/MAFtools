@@ -158,6 +158,42 @@ def test_standard_input(capsys, pack):
     assert done.stdout.decode() == run(capsys, "window", "-l", "40", MAF)[1]
 
 
+def test_open_input_keeps_stdin_open_on_error_and_handles_short_pipe_reads(monkeypatch):
+    import gc
+    import io
+    from mafwright.files import open_input
+
+    buf = io.BufferedReader(io.BytesIO(b"a\ns x 0 2 + 10 AC\n"))
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(buf))
+    with pytest.raises(RuntimeError):
+        with open_input("-"):
+            raise RuntimeError("boom")
+    gc.collect()
+    assert not buf.closed
+
+    class OneBytePipe(io.RawIOBase):
+        def __init__(self, data: bytes):
+            self._data = data
+            self._pos = 0
+
+        def readable(self) -> bool:
+            return True
+
+        def readinto(self, b) -> int:
+            if self._pos >= len(self._data):
+                return 0
+            b[0] = self._data[self._pos]
+            self._pos += 1
+            return 1
+
+    payload = gzip.compress(b"##maf version=1\n\na\ns x 0 2 + 10 AC\n")
+    pipe = io.BufferedReader(OneBytePipe(payload))
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(pipe))
+    with open_input("-") as handle:
+        assert handle.read() == "##maf version=1\n\na\ns x 0 2 + 10 AC\n"
+    assert not pipe.closed
+
+
 def test_bed_from_standard_input(capsys):
     done = shell("select", "-b", "-", MAF, stdin=Path(BED).read_bytes())
     assert done.stdout.decode() == run(capsys, "select", "-b", BED, MAF)[1]

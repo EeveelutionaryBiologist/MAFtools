@@ -18,6 +18,42 @@ def is_gzip(path: str) -> bool:
         return handle.read(2) == _GZIP_MAGIC
 
 
+class _PrefixedReader(io.RawIOBase):
+    """Replays an already-read prefix before delegating to ``stream``."""
+
+    def __init__(self, prefix: bytes, stream):
+        self._prefix = prefix
+        self._stream = stream
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buf) -> int:
+        if self._prefix:
+            n = min(len(self._prefix), len(buf))
+            buf[:n] = self._prefix[:n]
+            self._prefix = self._prefix[n:]
+            return n
+        read = getattr(self._stream, "read1", self._stream.read)
+        data = read(len(buf))
+        if not data:
+            return 0
+        buf[: len(data)] = data
+        return len(data)
+
+
+def _read_magic(stream) -> bytes:
+    chunks = []
+    remaining = len(_GZIP_MAGIC)
+    while remaining:
+        chunk = stream.read(remaining)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
 @contextmanager
 def open_input(path: str) -> Iterator[TextIO]:
     """Read text from a file, or from standard input for ``-``.
@@ -25,12 +61,33 @@ def open_input(path: str) -> Iterator[TextIO]:
     Gzip (including bgzip) is recognised by content, not by file name.
     """
     raw = sys.stdin.buffer if path == STDIO else open(path, "rb")
+    prefixed: io.BufferedReader | None = None
+    packed: gzip.GzipFile | None = None
+    text: io.TextIOWrapper | None = None
     try:
-        data = gzip.GzipFile(fileobj=raw) if raw.peek(2)[:2] == _GZIP_MAGIC else raw
+        if raw.seekable():
+            pos = raw.tell()
+            head = _read_magic(raw)
+            raw.seek(pos)
+            stream = raw
+        else:
+            head = _read_magic(raw)
+            prefixed = io.BufferedReader(_PrefixedReader(head, raw))
+            stream = prefixed
+        if head == _GZIP_MAGIC:
+            packed = gzip.GzipFile(fileobj=stream)
+            data = packed
+        else:
+            data = stream
         text = io.TextIOWrapper(data, encoding="utf-8")
         yield text
-        text.detach()
     finally:
+        if text is not None:
+            text.detach()
+        if packed is not None:
+            packed.close()
+        if prefixed is not None:
+            prefixed.detach()
         if path != STDIO:
             raw.close()
 
