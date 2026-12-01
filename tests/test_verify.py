@@ -61,11 +61,12 @@ def test_fetch(oracle, tmp_path, width, newline):
 
 
 def test_no_newline_at_end(tmp_path):
-    path = tmp_path / "x.fa"
-    path.write_text(">a\nACGT\nAC")
-    fasta = Fasta(str(path))
-    assert fasta.fetch("a", 0, 6) == "ACGTAC" and fasta.fetch("a", 3, 5) == "TA"
-    fasta.close()
+    for content, want in ((">a\nACGT\nAC", "ACGTAC"), (">a\nACGT\nTGCA", "ACGTTGCA")):
+        path = tmp_path / "x.fa"
+        path.write_text(content)
+        fasta = Fasta(str(path))
+        assert fasta.fetch("a", 0, len(want)) == want and fasta.fetch("a", 3, 5) == want[3:5]
+        fasta.close()
 
 
 def test_fai_is_used_only_if_current(tmp_path):
@@ -83,13 +84,17 @@ def test_fai_is_used_only_if_current(tmp_path):
 
 @pytest.mark.parametrize(
     "content, message",
-    [(">a\nACGT\nAC\nACGT\n", "differ in length"), (">a\nAC\nACGT\n", "differ in length"),
-     (">a\nAC\n\nAC\n", "differ in length"), (">a\nAC\n>a\nAC\n", "twice"),
-     ("ACGT\n", "not a FASTA")],
+    [(b">a\nACGT\nAC\nACGT\n", "differ in length"), (b">a\nAC\nACGT\n", "differ in length"),
+     (b">a\nAC\n\nAC\n", "differ in length"), (b">a\nACGT\r\nTGCA\nAAAA\n", "differ in length"),
+     (b">a\nACGT\nTGCA\r\nAAAA\n", "differ in length"),
+     (b">a\nACGT\r\nTGCA\n>b\nGGGG\n", "differ in length"),
+     (b">a\nACGT \nTGCA\nAAAA\n", "whitespace"), (b">a\n ACGT\nTGCA\n", "whitespace"),
+     (b">a\nAC GT\nTGCA\n", "whitespace"), (b">a\nAC\n>a\nAC\n", "twice"),
+     (b"ACGT\n", "not a FASTA")],
 )
 def test_malformed_fasta(tmp_path, content, message):
     path = tmp_path / "x.fa"
-    path.write_text(content)
+    path.write_bytes(content)
     with pytest.raises(MafError, match=message):
         Fasta(str(path))
 

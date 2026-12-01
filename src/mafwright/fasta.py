@@ -63,17 +63,22 @@ class Fasta:
                     raise MafError(f"{self.path}: sequence {name!r} occurs twice")
                 length, offset, bases, width, short = 0, position, 0, 0, False
                 continue
-            count = len(line.rstrip())
-            if not count:
+            body = line.rstrip(b"\r\n")
+            if not body.strip():
                 short = True  # a blank line, fine at the end of a record
                 continue
             if name is None:
                 raise MafError(f"{self.path}: not a FASTA file")
+            count = len(body)
+            if len(body.split()) != 1 or len(body.strip()) != count:
+                raise MafError(f"{self.path}: whitespace in sequence {name!r}")
             if not bases:
                 bases, width = count, len(line)
-            if short or count > bases:
+            if short or count > bases or (
+                count == bases and len(line) != width and line.endswith((b"\n", b"\r"))
+            ):
                 raise MafError(f"{self.path}: lines of {name!r} differ in length")
-            short = count < bases
+            short = count < bases or len(line) != width
             length += count
         store()
         return records
@@ -85,7 +90,7 @@ class Fasta:
         if start >= end:
             return ""
         first = record.offset + start // record.bases * record.width + start % record.bases
-        last = record.offset + end // record.bases * record.width + end % record.bases
+        last = record.offset + (end - 1) // record.bases * record.width + (end - 1) % record.bases + 1
         self._handle.seek(first)
         return b"".join(self._handle.read(last - first).split()).decode("utf-8").upper()
 
