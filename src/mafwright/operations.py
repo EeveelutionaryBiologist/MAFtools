@@ -361,11 +361,28 @@ def _pair_rows(a: Block, b: Block, max_distance: int) -> list[tuple[Row, Row]]:
     return [(a.rows[i], b.rows[j]) for i, j in sorted(partner.items())]
 
 
+_IS_GAP = bytes(char == ord(GAP) for char in range(256))
+
+
+def _gap_columns(texts: list[str]) -> list[int]:
+    """Columns in which every text has a gap."""
+    if not texts or any(GAP not in text for text in texts):
+        return []
+    common = -1
+    for text in texts:
+        common &= int.from_bytes(text.encode("latin-1", "replace").translate(_IS_GAP), "little")
+        if not common:
+            return []
+    flags = common.to_bytes(len(texts[0]), "little")
+    columns, i = [], flags.find(1)
+    while i != -1:
+        columns.append(i)
+        i = flags.find(1, i + 1)
+    return columns
+
+
 def _empty_columns(rows: list[Row]) -> list[int]:
-    empty = [i for i, c in enumerate(rows[0].text) if c == GAP]
-    for row in rows[1:]:
-        empty = [i for i in empty if row.text[i] == GAP]
-    return empty
+    return _gap_columns([row.text for row in rows])
 
 
 def _squeeze(text: str, empty: list[int]) -> str:
@@ -431,7 +448,7 @@ def _aligned_gap_fractions(block: Block, bridges: list[tuple[int, int]]) -> list
     edges = [0, *(edge for bridge in bridges for edge in bridge), block.columns]
     aligned = list(zip(edges[::2], edges[1::2]))
     texts = ["".join(row.text[a:b] for a, b in aligned) for row in block.rows]
-    empty = sum(set(column) == {GAP} for column in zip(*texts))
+    empty = len(_gap_columns(texts))
     columns = len(texts[0]) - empty
     if not columns:
         return [1.0] * len(texts)
