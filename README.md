@@ -395,8 +395,6 @@ pytest
 
 ## Citation
 
-If you use MAFwright in your research, please cite:
 ```
-Klapproth, C. MAFwright: Verified processing of MAF genome alignments. (preprint in preparation) 
-University Leipzig. Version 1.0.0.
+To add.
 ```
